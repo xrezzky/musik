@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#030a16">
 <meta name="description" content="ZLOXY — cari dan putar musik dengan lirik tersinkron.">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon.png" type="image/png">
 <link rel="manifest" href="/manifest.json">
 <title>ZLOXY</title>
 <style>
@@ -221,12 +221,14 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .full.lyr .lyrics{grid-column:2;grid-row:1/span 2}
 .full.lyr .qhead,.full.lyr .queue{display:none}
 .lyr-in{padding:36vh 8px}
-.ln{font-size:clamp(24px,3.1vw,38px);font-weight:800;letter-spacing:-.8px;line-height:1.22;margin:0 0 22px;padding:2px 0;cursor:pointer;transform-origin:left center;transform:scale(.88);opacity:.3;color:#cfe6ff;
-  filter:blur(var(--b,0px));transition:transform .6s cubic-bezier(.2,.9,.25,1),opacity .45s,filter .45s;word-break:break-word}
+.ln{position:relative;font-size:clamp(24px,3.1vw,38px);font-weight:800;letter-spacing:-.8px;line-height:1.22;margin:0 0 22px;padding:2px 0;cursor:pointer;transform-origin:left center;transform:scale(.88);opacity:var(--o,.3);color:#cfe6ff;
+  filter:blur(var(--b,0px));transition:transform .7s cubic-bezier(.2,.9,.25,1) var(--dl,0ms),opacity .5s ease var(--dl,0ms),filter .5s ease var(--dl,0ms);word-break:break-word;will-change:transform,opacity}
+.ln::before{content:"";position:absolute;inset:-4px -12px;border-radius:24px;background:rgba(88,170,255,.2);filter:blur(18px);opacity:0;transition:opacity .6s;pointer-events:none;z-index:-1}
 @media(hover:hover){.ln:hover{opacity:.75;filter:blur(0)}}
 .ln.act{transform:scale(1);opacity:1;filter:none}
+.ln.act::before{opacity:1}
 .ln .w{display:inline}
-.ln.act .w{background:linear-gradient(90deg,#fff var(--f,0%),rgba(176,218,255,.4) var(--f,0%));-webkit-background-clip:text;background-clip:text;color:transparent}
+.ln.act .w{background:linear-gradient(90deg,#fff calc(var(--f,0%) - 15%),rgba(176,218,255,.4) var(--f,0%));-webkit-background-clip:text;background-clip:text;color:transparent}
 .ln.plain{transform:none;opacity:.85;filter:none;font-size:19px;font-weight:600;letter-spacing:0;cursor:default;margin-bottom:12px}
 .ln.dots{min-height:44px}
 .dots-w{display:inline-flex;gap:9px;padding:12px 0}
@@ -296,6 +298,21 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
   .ln{font-size:25px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Status memuat */
+.ib.main::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2.5px solid transparent;border-top-color:#fff;border-right-color:rgba(255,255,255,.4);opacity:0;transition:opacity .25s;pointer-events:none}
+.loading .ib.main::after{opacity:1;animation:spin .8s linear infinite}
+.loading .ib.main svg{opacity:.4}
+.art{position:relative}
+.art::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.2) 50%,transparent 70%);background-size:250% 100%;opacity:0;transition:opacity .3s;pointer-events:none}
+.full.loading .art::after{opacity:1;animation:sheen 1.4s linear infinite}
+@keyframes sheen{from{background-position:150% 0}to{background-position:-50% 0}}
+.mini.loading .bar2{transform:none!important;width:35%;animation:indet 1.1s ease-in-out infinite}
+@keyframes indet{0%{margin-left:-35%}100%{margin-left:100%}}
+.top small{transition:opacity .2s}
+/* Mode offline */
+.offbar{margin:14px 0 0;padding:10px 14px;border-radius:14px;background:rgba(251,191,36,.10);border:1px solid rgba(251,191,36,.28);color:#fde68a;font-size:13.5px}
+.tag-off{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--panel2);font-size:11px;color:var(--muted);vertical-align:middle;letter-spacing:.3px}
 </style>
 </head>
 <body>
@@ -318,10 +335,11 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 </header>
 
 <main>
+  <div class="offbar" id="offbar" hidden>Mode offline aktif. Hanya lagu pada menu Unduhan offline yang dapat diputar.</div>
   <section id="homeView">
     <div class="hero">
       <h1>Semua lagu, <em>satu ketukan.</em></h1>
-      <p>Cari apa pun, putar seketika, baca liriknya, dan simpan di playlist-mu.</p>
+      <p>Telusuri, putar, dan ikuti lirik tersinkron. Simpan lagu ke playlist dan dengarkan koleksi offline Anda kapan saja.</p>
     </div>
     <div id="recoBox"></div>
     <div class="sec"><h2>Mood &amp; genre</h2></div>
@@ -333,7 +351,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
   </section>
 
   <section id="libView" hidden>
-    <div class="listhead"><div><h2>Koleksi</h2><small>Favorit, riwayat, dan playlist-mu</small></div></div>
+    <div class="listhead"><div><h2>Koleksi</h2><small>Favorit, riwayat, playlist, dan unduhan offline</small></div></div>
     <div class="tiles" id="tiles"></div>
   </section>
 
@@ -352,6 +370,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 </main>
 
 <div class="video" id="video"><div id="yt"></div></div>
+<input type="file" id="audioPick" accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac" multiple hidden>
 <div class="toast" id="toast"></div>
 <div class="mbg" id="mbg"></div>
 <div class="menu" id="menu"></div>
@@ -432,7 +451,7 @@ const PLAYI = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
 /* ============ STATE ============ */
 let queue = [], idx = -1, cur = null, queueSrc = '';
 let mode = 'home', busy = false, cont = null, viewList = [], viewMeta = {};
-let yt, ready = false, seeking = false, playing = false, shuffle = false, repeat = 0;
+let yt, ready = true, seeking = false, playing = false, shuffle = false, repeat = 0;
 let favs = store.get('fav', []), recent = store.get('recent', []), pls = store.get('pl', []);
 let prof = store.get('prof', { a: {}, q: {}, plays: 0, hist: [], t: Date.now() });
 const isFav = id => favs.some(f => f.videoId === id);
@@ -450,7 +469,7 @@ $('#vGrid').onclick = () => setView('grid'); $('#vList').onclick = () => setView
 /* ============ HOME ============ */
 const MOODS = [
   ['Hits Indonesia', 'lagu indonesia hits', '#38bdf8,#6366f1'], ['Santai & Lo-fi', 'lofi chill', '#0ea5e9,#22d3ee'],
-  ['Galau', 'lagu galau indonesia', '#1e3a8a,#6366f1'], ['Semangat', 'workout gym motivation', '#0284c7,#2dd4bf'],
+  ['Melankolis', 'lagu galau indonesia', '#1e3a8a,#6366f1'], ['Energik', 'workout gym motivation', '#0284c7,#2dd4bf'],
   ['Pop Barat', 'top pop songs 2026', '#3b82f6,#a78bfa'], ['K-Pop', 'kpop hits', '#818cf8,#22d3ee'],
   ['Akustik', 'acoustic cover indonesia', '#0d9488,#38bdf8'], ['Hip-Hop', 'hip hop rap indonesia', '#1d4ed8,#0ea5e9'],
   ['Jazz', 'jazz relax', '#1e40af,#0891b2'], ['Dangdut', 'dangdut terbaru', '#2563eb,#7dd3fc'],
@@ -564,7 +583,7 @@ function makeCard(s, i, onPlay) {
   d.onclick = onPlay;
   d.querySelector('.heart').onclick = e => { e.stopPropagation(); toggleFav(s); };
   d.querySelector('.dots').onclick = e => { e.stopPropagation(); openMenu(s, e.currentTarget); };
-  d.querySelector('.a').onclick = e => { e.stopPropagation(); const n = mainArtist(s.artist); if (n && !/^unknown$/i.test(n)) { qin.value = n; search(n); } };
+  d.querySelector('.a').onclick = e => { e.stopPropagation(); const n = mainArtist(s.artist); if (!s.local && n && !/^unknown$/i.test(n)) { qin.value = n; search(n); } };
   return d;
 }
 function render(items, start, target = grid, onPlay) {
@@ -586,11 +605,11 @@ function toggleFav(s) {
   if (mode === 'fav' && !$('#listView').hidden) openFavs();
 }
 const savePl = () => store.set('pl', pls);
-const openFavs = () => showSongs('Lagu favorit', favs, { mode: 'fav', tab: 'tLib', empty: 'Belum ada favorit. Tekan ikon hati pada lagu untuk menyimpannya.' });
+const openFavs = () => showSongs('Lagu favorit', favs, { mode: 'fav', tab: 'tLib', empty: 'Belum ada favorit. Pilih ikon hati pada lagu untuk menyimpannya.' });
 const openHist = () => showSongs('Riwayat putar', prof.hist, { mode: 'hist', tab: 'tLib', empty: 'Belum ada riwayat.' });
 function openPl(id) {
   const p = pls.find(x => x.id === id); if (!p) return showLib();
-  showSongs(p.name, p.songs, { mode: 'pl', plId: id, tab: 'tLib', empty: 'Playlist masih kosong. Tambahkan lagu lewat menu ⋯ pada lagu.',
+  showSongs(p.name, p.songs, { mode: 'pl', plId: id, tab: 'tLib', empty: 'Playlist masih kosong. Tambahkan lagu melalui menu ⋯ pada setiap lagu.',
     extra: [['Ganti nama', () => renamePl(p)], ['Hapus playlist', () => deletePl(p), 'danger']] });
 }
 async function newPlaylist(first) {
@@ -605,6 +624,7 @@ function addToPl(p, s) {
   p.songs.push(s); savePl(); bump(s, 2); toast('Disimpan ke ' + p.name);
 }
 function drawLib() {
+  idb.all().then(r => { if (r.length !== offCount) { offCount = r.length; if (mode === 'lib') drawLib(); } }).catch(() => {});
   const box = $('#tiles'); box.innerHTML = '';
   const tile = (name, sub, cover, icon, fn, cls) => {
     const b = document.createElement('button'); b.className = 'tile';
@@ -614,6 +634,7 @@ function drawLib() {
   tile('Lagu favorit', favs.length + ' lagu', favs[0] && favs[0].thumb, HEART, openFavs, 'g');
   tile('Riwayat putar', prof.hist.length + ' lagu', prof.hist[0] && prof.hist[0].thumb, '<svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-2.1-5l-2.9 3H22V3l-2.6 2.6A9 9 0 0 0 13 3zm-1 5v5l4 2.4.8-1.4-3.3-2V8z"/></svg>', openHist, 'g2');
   pls.forEach(p => tile(p.name, p.songs.length + ' lagu', p.songs[0] && p.songs[0].thumb, '<svg viewBox="0 0 24 24"><path d="M3 6h13v2H3zm0 4h13v2H3zm0 4h8v2H3zm15-4v7.5a2.5 2.5 0 1 1-2-2.4V10z"/></svg>', () => openPl(p.id), 'g'));
+  tile('Unduhan offline', offCount + ' lagu', '', '<svg viewBox="0 0 24 24"><path d="M12 3v10.2l3.6-3.6L17 11l-6 6-6-6 1.4-1.4L11 13.2V3zM5 19h14v2H5z"/></svg>', openOffline, 'g2');
   tile('Playlist baru', 'Buat playlist', '', '<svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>', async () => { const p = await newPlaylist(); if (p) openPl(p.id); }, 'add');
 }
 
@@ -657,9 +678,10 @@ function renderMenu(s, page) {
     item('Simpan ke playlist…', () => renderMenu(s, 'pl'));
     if (viewMeta.mode === 'pl' && !$('#listView').hidden) item('Hapus dari playlist', () => { const p = pls.find(x => x.id === viewMeta.plId); if (p) { p.songs = p.songs.filter(x => x.videoId !== s.videoId); savePl(); openPl(p.id); } closeMenu(); }, 'danger');
     const ar = mainArtist(s.artist);
-    if (ar && !/^unknown$/i.test(ar)) item('Lihat lagu ' + ar, () => { closeMenu(); qin.value = ar; search(ar); });
-    item('Buka di YouTube Music', () => { window.open('https://music.youtube.com/watch?v=' + s.videoId, '_blank', 'noopener'); closeMenu(); });
-    item('Salin tautan', async () => { try { await navigator.clipboard.writeText('https://music.youtube.com/watch?v=' + s.videoId); toast('Tautan disalin'); } catch { toast('Gagal menyalin'); } closeMenu(); });
+    if (s.local) { item('Muat ulang lirik', () => { closeMenu(); reloadLyrics(s); }); item('Hapus dari unduhan offline', () => { closeMenu(); removeLocal(s); }, 'danger'); }
+    else if (ar && !/^unknown$/i.test(ar)) item('Lihat lagu ' + ar, () => { closeMenu(); qin.value = ar; search(ar); });
+    if (!s.local) item('Buka di YouTube Music', () => { window.open('https://music.youtube.com/watch?v=' + s.videoId, '_blank', 'noopener'); closeMenu(); });
+    if (!s.local) item('Salin tautan', async () => { try { await navigator.clipboard.writeText('https://music.youtube.com/watch?v=' + s.videoId); toast('Tautan disalin'); } catch { toast('Gagal menyalin'); } closeMenu(); });
   } else {
     item('‹ Kembali', () => renderMenu(s, 'main'), 'muted');
     item('＋ Playlist baru', async () => { closeMenu(); const p = await newPlaylist(s); if (p) toast('Disimpan ke ' + p.name); });
@@ -668,21 +690,57 @@ function renderMenu(s, page) {
 }
 
 /* ============ PLAYER ============ */
+/* Dua mesin pemutar: YouTube (daring) dan HTMLAudio (berkas offline). `yt` adalah antarmuka tunggal untuk keduanya. */
+const au = new Audio(); au.preload = 'auto';
+let ytp = null, ytReady = false, engine = 'yt', localURL = null, loadTok = 0;
+yt = {
+  loadVideoById(id) { au.pause(); engine = 'yt'; ytReady && ytp.loadVideoById(id); },
+  playVideo() { engine === 'local' ? au.play().catch(() => {}) : (ytReady && ytp.playVideo()); },
+  pauseVideo() { engine === 'local' ? au.pause() : (ytReady && ytp.pauseVideo()); },
+  seekTo(t) { engine === 'local' ? (au.currentTime = t) : (ytReady && ytp.seekTo(t, true)); },
+  getCurrentTime() { return engine === 'local' ? (au.currentTime || 0) : (ytReady && ytp.getCurrentTime ? ytp.getCurrentTime() : 0) || 0; },
+  getDuration() { return engine === 'local' ? (isFinite(au.duration) ? au.duration : 0) : (ytReady && ytp.getDuration ? ytp.getDuration() : 0) || 0; },
+  setVolume(v) { au.volume = Math.max(0, Math.min(1, v / 100)); ytReady && ytp.setVolume(v); }
+};
+function setLoading(on) {
+  ['#full', '#mini'].forEach(q => $(q).classList.toggle('loading', on));
+  $('.top small').textContent = on ? 'Memuat audio…' : 'Sedang diputar';
+}
+function onState(c) {
+  playing = c === 1; setIcon(playing || c === 3); $('#art').classList.toggle('pause', !playing);
+  setLoading(c === 3 || c === -1 || c === 5); mark();
+  if (c === 0) { trackEnd(); repeat === 2 ? (yt.seekTo(0), yt.playVideo()) : next(true); }
+}
 const tag = document.createElement('script'); tag.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(tag);
 window.onYouTubeIframeAPIReady = () => {
-  yt = new YT.Player('yt', {
+  ytp = new YT.Player('yt', {
     width: '100%', height: '100%',
     playerVars: { playsinline: 1, controls: 0, rel: 0, modestbranding: 1, origin: location.origin },
     events: {
-      onReady: () => { ready = true; yt.setVolume(+$('#vol').value); },
-      onStateChange: e => {
-        playing = e.data === 1; setIcon(playing || e.data === 3); $('#art').classList.toggle('pause', !playing); mark();
-        if (e.data === 0) { trackEnd(); repeat === 2 ? (yt.seekTo(0), yt.playVideo()) : next(true); }
-      },
-      onError: () => { toast('Lagu tidak bisa diputar, lanjut…'); next(true); }
+      onReady: () => { ytReady = true; ytp.setVolume(+$('#vol').value); },
+      onStateChange: e => { if (engine === 'yt') onState(e.data); },
+      onError: () => { setLoading(false); toast('Lagu tidak dapat diputar. Beralih ke lagu berikutnya.'); next(true); }
     }
   });
 };
+au.addEventListener('playing', () => engine === 'local' && onState(1));
+au.addEventListener('pause', () => engine === 'local' && !au.ended && onState(2));
+au.addEventListener('waiting', () => engine === 'local' && onState(3));
+au.addEventListener('ended', () => engine === 'local' && onState(0));
+au.addEventListener('error', () => { if (engine !== 'local' || !au.src) return; setLoading(false); toast('Berkas audio tidak dapat diputar.'); });
+function startTrack(s) {
+  const tok = ++loadTok; setLoading(true);
+  if (!s.local) { yt.loadVideoById(s.videoId); return; }
+  if (ytReady) try { ytp.pauseVideo(); } catch {}
+  engine = 'local';
+  idb.get('audio', s.localId).then(b => {
+    if (tok !== loadTok) return;
+    if (!b) { setLoading(false); toast('Berkas offline tidak ditemukan. Silakan impor ulang.'); return; }
+    if (localURL) URL.revokeObjectURL(localURL);
+    localURL = URL.createObjectURL(b); au.src = localURL; au.volume = +$('#vol').value / 100;
+    au.play().catch(() => setLoading(false));
+  }).catch(() => { setLoading(false); toast('Gagal membuka penyimpanan offline.'); });
+}
 const PLAY = '<path d="M8 5v14l11-7z"/>', PAUSE = '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
 function setIcon(on) { $('#ppi').innerHTML = on ? PAUSE : PLAY; $('#mpp').firstElementChild.innerHTML = on ? PAUSE : PLAY; }
 
@@ -693,11 +751,17 @@ function addQueue(s) { if (!queue.length || idx < 0) return playList([s], 0); qu
 
 function playAt(i) {
   if (i < 0 || i >= queue.length) return;
-  if (!ready) { setTimeout(() => playAt(i), 300); return; }
+  const s0 = queue[i];
+  if (!s0.local && !ytReady) {
+    if (!navigator.onLine) return toast('Tidak ada koneksi internet. Hanya lagu offline yang dapat diputar.');
+    playAt.w = (playAt.w || 0) + 1; if (playAt.w > 40) { playAt.w = 0; setLoading(false); return toast('Pemutar belum siap. Periksa koneksi internet Anda.'); }
+    setLoading(true); setTimeout(() => playAt(i), 300); return;
+  }
+  playAt.w = 0;
   idx = i; const s = queue[i];
   trackLeave(); trackStart(s);
   lyr = { lines: [], plain: '', id: null }; lyrActive = -1; if (lyrOn) loadLyrics(s);
-  yt.loadVideoById(s.videoId);
+  startTrack(s);
   $('#mini').classList.add('show');
   $('#mimg').src = $('#fimg').src = s.thumb;
   $('#mtitle').textContent = $('#ftitle').textContent = s.title;
@@ -705,7 +769,7 @@ function playAt(i) {
   $('#bgimg').style.backgroundImage = `url("${s.thumb}")`;
   document.title = `${s.title} • ${BRAND}`; mark(); drawQueue();
   if ('mediaSession' in navigator) {
-    navigator.mediaSession.metadata = new MediaMetadata({ title: s.title, artist: s.artist, album: s.album, artwork: [{ src: s.thumb, sizes: '544x544' }] });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: s.title, artist: s.artist, album: s.album, artwork: [{ src: s.thumb, sizes: s.local ? '360x360' : '544x544' }] });
     navigator.mediaSession.setActionHandler('play', () => yt.playVideo());
     navigator.mediaSession.setActionHandler('pause', () => yt.pauseVideo());
     navigator.mediaSession.setActionHandler('previoustrack', prev);
@@ -742,7 +806,7 @@ function drawQueue() {
   if (!el.children.length) el.innerHTML = '<div class="q" style="cursor:default;color:var(--muted)">Tidak ada lagu lagi</div>';
 }
 async function radio() { // antrean habis → lanjut lagu serupa
-  const s = queue[idx]; if (!s) return; toast('Memutar lagu serupa…');
+  const s = queue[idx]; if (!s || s.local || !navigator.onLine) return; toast('Memutar rekomendasi serupa');
   const seen = new Set(queue.map(x => x.videoId));
   const items = (await fetchQ(mainArtist(s.artist) + ' mix')).filter(x => !seen.has(x.videoId));
   if (!items.length) return; queue = queue.concat(items); queueSrc = 'custom'; drawQueue(); playAt(idx + 1);
@@ -764,7 +828,7 @@ setInterval(() => {
 let sleepMin = 0, sleepT = null; const SLEEPS = [0, 15, 30, 60];
 $('#sleep').onclick = () => {
   sleepMin = SLEEPS[(SLEEPS.indexOf(sleepMin) + 1) % SLEEPS.length]; clearTimeout(sleepT);
-  if (sleepMin) sleepT = setTimeout(() => { ready && yt.pauseVideo(); sleepMin = 0; updSleep(); toast('Timer tidur: musik dihentikan'); }, sleepMin * 60000);
+  if (sleepMin) sleepT = setTimeout(() => { ready && yt.pauseVideo(); sleepMin = 0; updSleep(); toast('Timer tidur selesai. Pemutaran dihentikan.'); }, sleepMin * 60000);
   updSleep(); toast(sleepMin ? `Timer tidur ${sleepMin} menit` : 'Timer tidur mati');
 };
 function updSleep() { $('#sleep').classList.toggle('act', !!sleepMin); $('#sleepL').textContent = sleepMin ? sleepMin + 'm' : ''; }
@@ -834,11 +898,14 @@ function parseLRC(txt) {
 }
 async function loadLyrics(s) {
   const id = s.videoId; lyr = { lines: [], plain: '', id }; lyrActive = -1; lyrEls = [];
-  const box = $('#lyrIn'); box.innerHTML = '<div class="lyr-msg load">Mencari lirik…</div>';
+  const box = $('#lyrIn'); box.innerHTML = '<div class="lyr-msg load">Memuat lirik…</div>';
   let data = lcache.get(id);
+  if (!data && s.local) { const m = await idb.get('meta', s.localId).catch(() => null); if (m && m.lyrics) data = m.lyrics; }
   if (!data) {
     try { data = await (await fetch(`${LYR_API}?title=${encodeURIComponent(cleanTitle(s.title))}&artist=${encodeURIComponent(mainArtist(s.artist))}&duration=${toSec(s.duration)}`)).json(); } catch { data = {}; }
-    lcache.set(id, data);
+    const has = data && (data.synced || data.plain);
+    if (has || navigator.onLine) lcache.set(id, data);
+    if (has && s.local) saveLocalLyrics(s.localId, data);
   }
   if (lyr.id !== id) return;
   const lines = data.synced ? parseLRC(data.synced) : []; box.innerHTML = '';
@@ -858,7 +925,7 @@ async function loadLyrics(s) {
   } else if (data.plain) {
     data.plain.split('\n').forEach(t => { const d = document.createElement('div'); d.className = 'ln plain'; d.textContent = t || ' '; box.appendChild(d); });
     const c = document.createElement('div'); c.className = 'credit'; c.textContent = 'Lirik tidak tersinkron • LRCLIB'; box.appendChild(c);
-  } else box.innerHTML = '<div class="lyr-msg">Lirik belum tersedia untuk lagu ini.</div>';
+  } else box.innerHTML = '<div class="lyr-msg">Lirik tidak tersedia untuk lagu ini.</div>';
   $('#lyrics').scrollTop = 0;
 }
 function setActive(a) {
@@ -866,6 +933,7 @@ function setActive(a) {
   lyrEls.forEach((el, i) => {
     el.classList.toggle('act', i === a);
     const dist = Math.abs(i - a); el.style.setProperty('--b', a < 0 ? '0px' : (dist <= 3 ? Math.min(3, dist * .9) : 0) + 'px'); // blur hanya untuk 3 baris terdekat
+    el.style.setProperty('--o', i === a || a < 0 ? 1 : Math.max(.16, .52 - dist * .1)); el.style.setProperty('--dl', i === a ? '0ms' : Math.min(dist, 6) * 28 + 'ms'); // jeda bertahap membentuk gelombang
     if (i === a && L0[i] && L0[i].words) L0[i].words.forEach(w => { w.f = -1; w.el.style.setProperty('--f', '0%'); });
   });
   if (a >= 0 && lyrEls[a]) { const box = $('#lyrics'), el = lyrEls[a]; box.scrollTo({ top: el.offsetTop - box.clientHeight / 2 + el.clientHeight / 2, behavior: 'smooth' }); }
@@ -879,7 +947,7 @@ function setActive(a) {
   if (a >= 0 && !L[a].dots) {
     const nx = a + 1 < L.length ? L[a + 1].t : L[a].t + 6, dur = Math.max(1, Math.min(nx - L[a].t, 1.2 + L[a].text.length * 0.09));
     const P = Math.min(1, Math.max(0, (t - L[a].t) / dur));
-    (L[a].words || []).forEach(w => { const f = Math.round(Math.min(1, Math.max(0, (P - w.a) / (w.b - w.a))) * 100); if (f !== w.f) { w.f = f; w.el.style.setProperty('--f', f + '%'); } });
+    (L[a].words || []).forEach(w => { const f = Math.round(Math.min(1, Math.max(0, (P - w.a) / (w.b - w.a))) * 100); if (f !== w.f) { w.f = f; w.el.style.setProperty('--f', (f * 1.15) + '%'); } });
   }
 })();
 function setLyr(on) {
@@ -889,6 +957,143 @@ function setLyr(on) {
 }
 $('#lyrBtn').onclick = () => setLyr(!lyrOn);
 $('#mlyr').onclick = () => { setLyr(true); $('#full').classList.add('open'); };
+
+/* ============ UNDUHAN OFFLINE (IndexedDB) ============ */
+let offCount = 0;
+const idb = {
+  _p: null,
+  open() { return this._p || (this._p = new Promise((res, rej) => {
+    const r = indexedDB.open('zloxy-offline', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('meta', { keyPath: 'id' }); r.result.createObjectStore('audio'); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  })); },
+  async run(stores, mode, fn) {
+    const d = await this.open();
+    return new Promise((res, rej) => {
+      const t = d.transaction(stores, mode); let out;
+      try { out = fn(t); } catch (e) { return rej(e); }
+      t.oncomplete = () => res(out && typeof out === 'object' && 'result' in out ? out.result : undefined);
+      t.onerror = t.onabort = () => rej(t.error || new Error('IndexedDB'));
+    });
+  },
+  all() { return this.run('meta', 'readonly', t => t.objectStore('meta').getAll()); },
+  get(st, k) { return this.run(st, 'readonly', t => t.objectStore(st).get(k)); },
+  put(st, v, k) { return this.run(st, 'readwrite', t => k === undefined ? t.objectStore(st).put(v) : t.objectStore(st).put(v, k)); },
+  del(id) { return this.run(['meta', 'audio'], 'readwrite', t => { t.objectStore('meta').delete(id); t.objectStore('audio').delete(id); }); }
+};
+const toSong = m => ({ videoId: 'local:' + m.id, local: true, localId: m.id, title: m.title, artist: m.artist || 'Unknown', album: m.album || '', duration: m.duration || '', thumb: m.thumb });
+const fmtSize = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+
+async function openOffline() {
+  let rows = []; try { rows = await idb.all(); } catch { toast('Penyimpanan offline tidak tersedia di peramban ini.'); }
+  rows.sort((a, b) => b.added - a.added); offCount = rows.length;
+  showSongs('Unduhan offline', rows.map(toSong), { mode: 'off', tab: 'tLib', empty: 'Belum ada lagu offline. Pilih “Impor audio” untuk menambahkan berkas dari perangkat Anda.', extra: [['＋ Impor audio', () => $('#audioPick').click(), '']] });
+  if (rows.length) $('#sub').textContent = rows.length + ' lagu • ' + fmtSize(rows.reduce((n, r) => n + (r.size || 0), 0)) + ' tersimpan di perangkat';
+}
+$('#audioPick').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) importFiles(f); };
+
+async function importFiles(files) {
+  const list = files.filter(f => /^audio\//.test(f.type) || /\.(mp3|m4a|aac|ogg|opus|wav|flac|webm)$/i.test(f.name));
+  if (!list.length) return toast('Format berkas tidak didukung.');
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+  let ok = 0;
+  for (let n = 0; n < list.length; n++) {
+    toast(`Mengimpor ${n + 1} dari ${list.length}…`);
+    try { await importOne(list[n]); ok++; } catch (e) { console.warn(e); }
+  }
+  toast(ok ? `${ok} lagu ditambahkan ke unduhan offline.` : 'Impor gagal. Ruang penyimpanan mungkin tidak mencukupi.');
+  if (mode === 'off' || mode === 'lib') openOffline();
+}
+async function importOne(f) {
+  const tags = await readTags(f);
+  const base = f.name.replace(/\.[^.]+$/, '').replace(/_+/g, ' ').trim();
+  let title = tags.title, artist = tags.artist;
+  if (!title) { const p = base.split(/\s+-\s+/); if (p.length > 1) { artist = artist || p[0].trim(); title = p.slice(1).join(' - ').trim(); } else title = base; }
+  const sec = await probeDuration(f);
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  let thumb = null; if (tags.cover) thumb = await makeThumb(tags.cover).catch(() => null);
+  const meta = { id, title, artist: artist || 'Unknown', album: tags.album || '', duration: sec ? fmt(sec) : '', durSec: sec, thumb: thumb || coverFor(title, artist), size: f.size, added: Date.now(), lyrics: null };
+  await idb.put('audio', f, id); await idb.put('meta', meta);
+  if (navigator.onLine) fetchLocalLyrics(meta);
+}
+async function probeDuration(f) {
+  const a = new Audio(); a.preload = 'metadata'; const u = URL.createObjectURL(f); a.src = u;
+  await new Promise(r => { a.onloadedmetadata = r; a.onerror = r; setTimeout(r, 5000); });
+  const d = isFinite(a.duration) ? a.duration : 0; URL.revokeObjectURL(u); return d;
+}
+function coverFor(title, artist) {
+  const c = document.createElement('canvas'); c.width = c.height = 360; const x = c.getContext('2d');
+  let h = 0; for (const ch of title + artist) h = (h * 31 + ch.charCodeAt(0)) % 360; const hue = 190 + (h % 70);
+  const g = x.createLinearGradient(0, 0, 360, 360); g.addColorStop(0, `hsl(${hue},80%,52%)`); g.addColorStop(1, `hsl(${hue + 40},70%,30%)`);
+  x.fillStyle = g; x.fillRect(0, 0, 360, 360);
+  x.fillStyle = 'rgba(255,255,255,.92)'; x.font = '800 150px Inter,system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText((String(title).trim()[0] || '♪').toUpperCase(), 180, 190);
+  return c.toDataURL('image/jpeg', .85);
+}
+async function makeThumb(blob) {
+  const bmp = await createImageBitmap(blob); const c = document.createElement('canvas'); c.width = c.height = 360;
+  const m = Math.min(bmp.width, bmp.height); c.getContext('2d').drawImage(bmp, (bmp.width - m) / 2, (bmp.height - m) / 2, m, m, 0, 0, 360, 360);
+  return c.toDataURL('image/jpeg', .85);
+}
+/* Pembaca tag ID3v2 sederhana (judul, artis, album, sampul) untuk berkas MP3 */
+async function readTags(f) {
+  const out = {};
+  try {
+    const head = new Uint8Array(await f.slice(0, 10).arrayBuffer());
+    if (head[0] !== 0x49 || head[1] !== 0x44 || head[2] !== 0x33) return out;
+    const ver = head[3], size = (head[6] & 127) << 21 | (head[7] & 127) << 14 | (head[8] & 127) << 7 | (head[9] & 127);
+    const buf = new Uint8Array(await f.slice(0, Math.min(10 + size, 24 * 1048576)).arrayBuffer());
+    const dec = (b) => {
+      const enc = b[0]; let d = b.subarray(1), label = 'iso-8859-1';
+      if (enc === 1) label = d[0] === 0xFE && d[1] === 0xFF ? 'utf-16be' : 'utf-16le'; else if (enc === 2) label = 'utf-16be'; else if (enc === 3) label = 'utf-8';
+      return new TextDecoder(label).decode(d).replace(/\0/g, '').replace(/^\uFEFF/, '').trim();
+    };
+    const apic = b => {
+      const enc = b[0]; let i = 1; while (i < b.length && b[i] !== 0) i++;
+      const mime = String.fromCharCode(...b.subarray(1, i)); i += 2;
+      if (enc === 1 || enc === 2) { while (i + 1 < b.length && !(b[i] === 0 && b[i + 1] === 0)) i += 2; i += 2; } else { while (i < b.length && b[i] !== 0) i++; i += 1; }
+      return new Blob([b.subarray(i)], { type: mime.includes('/') ? mime : 'image/jpeg' });
+    };
+    let p = 10;
+    while (p + 10 <= buf.length) {
+      const id = String.fromCharCode(buf[p], buf[p + 1], buf[p + 2], buf[p + 3]); if (!/^[A-Z0-9]{4}$/.test(id)) break;
+      const sz = ver === 4 ? ((buf[p + 4] & 127) << 21 | (buf[p + 5] & 127) << 14 | (buf[p + 6] & 127) << 7 | (buf[p + 7] & 127)) : (((buf[p + 4] << 24) | (buf[p + 5] << 16) | (buf[p + 6] << 8) | buf[p + 7]) >>> 0);
+      if (p + 10 + sz > buf.length) break;
+      const body = buf.subarray(p + 10, p + 10 + sz); p += 10 + sz;
+      if (id === 'TIT2') out.title = dec(body); else if (id === 'TPE1') out.artist = dec(body); else if (id === 'TALB') out.album = dec(body);
+      else if (id === 'APIC' && !out.cover) out.cover = apic(body);
+    }
+  } catch {}
+  return out;
+}
+async function saveLocalLyrics(id, data) {
+  try { const m = await idb.get('meta', id); if (m) { m.lyrics = { synced: data.synced || '', plain: data.plain || '' }; await idb.put('meta', m); } } catch {}
+}
+async function fetchLocalLyrics(m) {
+  try {
+    const j = await (await fetch(`${LYR_API}?title=${encodeURIComponent(cleanTitle(m.title))}&artist=${encodeURIComponent(mainArtist(m.artist))}&duration=${Math.round(m.durSec || 0)}`)).json();
+    if (j.synced || j.plain) await saveLocalLyrics(m.id, j); return j;
+  } catch { return null; }
+}
+async function reloadLyrics(s) {
+  if (!navigator.onLine) return toast('Perlu koneksi internet untuk memuat lirik.');
+  toast('Memuat lirik…'); lcache.delete(s.videoId);
+  const m = await idb.get('meta', s.localId).catch(() => null); if (!m) return;
+  const j = await fetchLocalLyrics(m);
+  toast(j && (j.synced || j.plain) ? 'Lirik tersimpan untuk pemutaran offline.' : 'Lirik tidak ditemukan.');
+  if (cur && cur.videoId === s.videoId) loadLyrics(s);
+}
+async function removeLocal(s) {
+  if (!await ask({ title: 'Hapus dari unduhan?', label: `“${s.title}” akan dihapus dari perangkat ini.`, input: false, ok: 'Hapus', danger: true })) return;
+  await idb.del(s.localId).catch(() => {});
+  favs = favs.filter(f => f.videoId !== s.videoId); store.set('fav', favs);
+  pls.forEach(p => p.songs = p.songs.filter(x => x.videoId !== s.videoId)); savePl();
+  toast('Lagu dihapus dari unduhan offline.'); if (mode === 'off') openOffline();
+}
+function netState() {
+  $('#offbar').hidden = navigator.onLine;
+}
+addEventListener('online', netState); addEventListener('offline', () => { netState(); toast('Koneksi terputus. Mode offline aktif.'); });
 
 /* ============ KEYBOARD & PWA ============ */
 document.addEventListener('keydown', e => {
@@ -901,7 +1106,8 @@ document.addEventListener('keydown', e => {
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 
 /* ============ INIT ============ */
-setLyr(lyrOn); loadReco();
+setLyr(lyrOn); netState(); idb.all().then(r => { offCount = r.length; }).catch(() => {});
+if (navigator.onLine) loadReco(); else openOffline();
 </script>
 </body>
 </html>
